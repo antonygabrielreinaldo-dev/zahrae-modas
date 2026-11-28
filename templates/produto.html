@@ -31,8 +31,21 @@
       {% elif product.stock <= 3 %}<p class="stock low"><i></i>Últimas {{ product.stock }} unidades</p>
       {% else %}<p class="stock"><i></i>Disponível</p>{% endif %}
 
+      {% set tamanhos = ['34','35','36','37','38','39','40'] if product.category == 'calcados' else ([] if product.category == 'acessorios' else ['P','M','G','GG']) %}
+      {% if tamanhos and product.stock != 0 %}
+      <fieldset class="sizes">
+        <legend>Tamanho <span class="sizes-hint">— escolha e a mensagem do WhatsApp já vai pronta</span></legend>
+        <div class="sizes-row">
+          {% for t in tamanhos %}
+          <label class="size"><input type="radio" name="tamanho" value="{{ t }}"><span>{{ t }}</span></label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      {% endif %}
+
       <div class="product-actions">
-        <a class="btn btn-wa btn-block" target="_blank" rel="noopener"
+        <a class="btn btn-wa btn-block" id="wa-buy" target="_blank" rel="noopener"
+           data-wa-num="{{ whatsapp_numero }}" data-wa-base="{{ 'Olá! Tenho interesse na peça: ' ~ product.name ~ ' (' ~ product.price|brl ~ ').' }}"
            href="https://wa.me/{{ whatsapp_numero }}?text={{ ('Olá! Tenho interesse na peça: ' ~ product.name ~ ' (' ~ product.price|brl ~ ').')|urlencode }}">
           <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.7-5.2A8.5 8.5 0 1 1 21 11.5z"/></svg>
           Comprar pelo WhatsApp
@@ -59,4 +72,35 @@
   </section>
   {% endif %}
 </div>
+
+<div class="buy-bar">
+  <div class="buy-price">
+    <span class="price">{{ product.price|brl }}</span>
+    {% if product.installments and product.installments > 1 %}<small>ou {{ product.installments }}x sem juros</small>{% endif %}
+  </div>
+  <a class="btn btn-wa" target="_blank" rel="noopener"
+     data-wa-num="{{ whatsapp_numero }}" data-wa-base="{{ 'Olá! Tenho interesse na peça: ' ~ product.name ~ ' (' ~ product.price|brl ~ ').' }}"
+     href="https://wa.me/{{ whatsapp_numero }}?text={{ ('Olá! Tenho interesse na peça: ' ~ product.name ~ ' (' ~ product.price|brl ~ ').')|urlencode }}">
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.7-5.2A8.5 8.5 0 1 1 21 11.5z"/></svg>
+    Comprar
+  </a>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var links = Array.prototype.slice.call(document.querySelectorAll('[data-wa-base]'));
+  var radios = Array.prototype.slice.call(document.querySelectorAll('.sizes input'));
+  function atualizar() {
+    var tam = '';
+    radios.forEach(function (r) { if (r.checked) tam = r.value; });
+    links.forEach(function (a) {
+      var msg = a.getAttribute('data-wa-base') + (tam ? ' Tamanho: ' + tam + '.' : '');
+      a.href = 'https://wa.me/' + a.getAttribute('data-wa-num') + '?text=' + encodeURIComponent(msg);
+    });
+  }
+  radios.forEach(function (r) { r.addEventListener('change', atualizar); });
+})();
+</script>
 {% endblock %}
