@@ -193,7 +193,22 @@ def admin_required(view_func):
 def index():
     lancamentos = Product.query.filter_by(badge="Novo").order_by(Product.id.desc()).limit(4).all()
     ofertas = Product.query.filter(Product.old_price_cents.isnot(None)).order_by(Product.id.desc()).limit(4).all()
-    return render_template("index.html", lancamentos=lancamentos, ofertas=ofertas)
+
+    # Produtos de cada categoria (até 8) para a vitrine por categoria da home
+    por_categoria = {slug: [] for slug in CATEGORIAS}
+    for p in Product.query.order_by(Product.id.desc()).all():
+        lista = por_categoria.get(p.category)
+        if lista is not None and len(lista) < 8:
+            lista.append(p)
+
+    # Categoria já aberta ao entrar: Vestidos, se tiver peças; senão a primeira com peças
+    categoria_ativa = "vestidos" if por_categoria.get("vestidos") else next(
+        (slug for slug, lista in por_categoria.items() if lista), next(iter(CATEGORIAS))
+    )
+    return render_template(
+        "index.html", lancamentos=lancamentos, ofertas=ofertas,
+        por_categoria=por_categoria, categoria_ativa=categoria_ativa,
+    )
 
 
 @app.route("/busca")

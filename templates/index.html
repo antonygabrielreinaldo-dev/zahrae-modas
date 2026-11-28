@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_card.html" import card %}
+{% from "_cat_icons.html" import cat_icon %}
 {% block content %}
 
 <section class="hero">
@@ -9,7 +10,7 @@
       <h1 style="margin-top:.9rem">Peças para <em>brilhar</em> em cada ocasião.</h1>
       <p class="lead">Vestidos, blusas, saias e alfaiataria escolhidos com carinho para o seu dia a dia — do trabalho ao jantar, com todo o conforto que você merece.</p>
       <div class="hero-cta">
-        <a class="btn btn-gold" href="{{ url_for('categoria', categoria='lancamentos') }}">Ver lançamentos</a>
+        <a class="btn btn-gold" href="{{ url_for('categoria', categoria='lancamentos') }}">Ver lançamentos <span class="arr" aria-hidden="true">→</span></a>
         <a class="btn btn-ghost" href="{{ url_for('categoria', categoria='ofertas') }}">Ofertas da semana</a>
       </div>
     </div>
@@ -21,9 +22,14 @@
         <canvas id="star3d" data-word="{{ url_for('static', filename='img/logo-wordmark-3d.png') }}"></canvas>
         <span class="spark s1"></span><span class="spark s2"></span><span class="spark s3"></span><span class="spark s4"></span><span class="spark s5"></span>
       </div>
-      <div class="hero-tag"><strong>6x</strong><span>sem juros<br>em toda a loja</span></div>
+      <div class="hero-tag"><strong>2x</strong><span>sem juros<br>em toda a loja</span></div>
     </div>
   </div>
+  <a class="scroll-cue" href="#categorias">
+    <span>Descubra as peças</span>
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+  </a>
 </section>
 
 <section class="benefits" aria-label="Vantagens">
@@ -37,18 +43,37 @@
   </div>
 </section>
 
-<section class="section">
+<section class="section cat-showcase" id="categorias">
   <div class="container">
     <div class="section-head reveal">
       <div><span class="eyebrow">Explore</span><h2>Compre por categoria</h2></div>
     </div>
-    <div class="cat-grid">
-      {% for slug, nome in (categorias.items()|list)[:6] %}
-      <a class="cat-tile reveal" href="{{ url_for('categoria', categoria=slug) }}">
-        <span class="dot" aria-hidden="true">{{ nome[0] }}</span>{{ nome }}
+
+    <div class="cat-tabs" role="tablist" aria-label="Categorias">
+      {% for slug, nome in categorias.items() %}
+      <a class="cat-tab" role="tab" id="tab-{{ slug }}" href="{{ url_for('categoria', categoria=slug) }}"
+         data-cat="{{ slug }}" aria-controls="painel-{{ slug }}"
+         aria-selected="{{ 'true' if slug == categoria_ativa else 'false' }}" tabindex="{{ 0 if slug == categoria_ativa else -1 }}">
+        <span class="cat-ico-wrap">{{ cat_icon(slug) }}</span>
+        <span class="cat-name">{{ nome }}</span>
       </a>
       {% endfor %}
     </div>
+
+    {% for slug, nome in categorias.items() %}
+    <div class="cat-panel" role="tabpanel" id="painel-{{ slug }}" aria-labelledby="tab-{{ slug }}" {{ 'hidden' if slug != categoria_ativa }}>
+      <div class="cat-panel-head">
+        <h3>{{ nome }}</h3>
+        <a class="link-arrow" href="{{ url_for('categoria', categoria=slug) }}">Ver todas <span class="arr" aria-hidden="true">→</span></a>
+      </div>
+      {% set lista = por_categoria.get(slug, []) %}
+      {% if lista %}
+      <div class="grid">{% for p in lista %}{{ card(p, whatsapp_numero) }}{% endfor %}</div>
+      {% else %}
+      <div class="empty"><h2>Novidades a caminho</h2><p>Estamos preparando peças de {{ nome|lower }}.</p></div>
+      {% endif %}
+    </div>
+    {% endfor %}
   </div>
 </section>
 
@@ -95,6 +120,38 @@
 {% endblock %}
 
 {% block scripts %}
+<script>
+(function () {
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.cat-tab'));
+  if (!tabs.length) return;
+  function ativar(tab, foco) {
+    tabs.forEach(function (t) {
+      var on = t === tab;
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.tabIndex = on ? 0 : -1;
+      var p = document.getElementById(t.getAttribute('aria-controls'));
+      if (p) p.hidden = !on;
+    });
+    if (foco) tab.focus();
+    tab.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+  }
+  tabs.forEach(function (tab, i) {
+    tab.addEventListener('click', function (e) {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+      e.preventDefault();
+      ativar(tab, false);
+    });
+    tab.addEventListener('keydown', function (e) {
+      var n = null;
+      if (e.key === 'ArrowRight') n = tabs[(i + 1) % tabs.length];
+      else if (e.key === 'ArrowLeft') n = tabs[(i - 1 + tabs.length) % tabs.length];
+      else if (e.key === 'Home') n = tabs[0];
+      else if (e.key === 'End') n = tabs[tabs.length - 1];
+      if (n) { e.preventDefault(); ativar(n, true); }
+    });
+  });
+})();
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
 <script src="{{ url_for('static', filename='js/star3d.js') }}" defer></script>
 {% endblock %}
